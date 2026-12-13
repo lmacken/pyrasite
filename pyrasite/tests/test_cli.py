@@ -167,6 +167,52 @@ def test_shell_bind_and_connect_host_options(target, monkeypatch, capsys):
     assert "bound ok" in capsys.readouterr().out
 
 
+def test_shell_forwards_gdb_options(target, monkeypatch):
+    """pyrasite-shell must pass --gdb-prefix/--verbose down to the injector."""
+    captured = {}
+
+    class FakeIPC:
+        sock = SimpleNamespace(settimeout=lambda timeout: None)
+        title = "fake"
+
+        def __init__(self, pid, reverse, **kwargs):
+            captured.update(kwargs)
+            captured["pid"] = pid
+            captured["reverse"] = reverse
+
+        def connect(self):
+            pass
+
+        def recv(self):
+            return None
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(pyrasite, "PyrasiteIPC", FakeIPC)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "pyrasite-shell",
+            str(target.pid),
+            "--ipc-timeout",
+            "9",
+            "--gdb-prefix",
+            "cross-gdb-",
+            "--verbose",
+        ],
+    )
+
+    with pytest.raises(SystemExit):
+        shell()
+
+    assert captured["pid"] == target.pid
+    assert captured["timeout"] == 9.0
+    assert captured["gdb_prefix"] == "cross-gdb-"
+    assert captured["verbose"] is True
+
+
 def test_shell_command_can_outlast_the_connect_timeout(target, monkeypatch, capsys):
     """A slow command must not hit the connect-back timeout (#51).
 

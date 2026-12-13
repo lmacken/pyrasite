@@ -75,6 +75,8 @@ class PyrasiteIPC:
         bind_host="localhost",
         connect_host=None,
         port=None,
+        gdb_prefix="",
+        verbose=False,
     ):
         super().__init__()
         self.pid = pid
@@ -88,6 +90,8 @@ class PyrasiteIPC:
         self.inject_method = inject_method
         self.bind_host = bind_host
         self.connect_host = connect_host
+        self.gdb_prefix = gdb_prefix
+        self.verbose = verbose
 
     def __enter__(self):
         self.connect()
@@ -195,6 +199,8 @@ class PyrasiteIPC:
             pyrasite.inject(
                 self.pid,
                 filename,
+                verbose=self.verbose,
+                gdb_prefix=self.gdb_prefix,
                 timeout=self.inject_timeout,
                 method=self.inject_method,
             )

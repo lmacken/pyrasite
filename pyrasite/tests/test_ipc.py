@@ -127,6 +127,26 @@ def test_title(ipc):
     assert ipc.title
 
 
+def test_inject_passes_gdb_options(ipc, monkeypatch):
+    ipc.listen()
+    calls = {}
+
+    def fake_inject(pid, filename, **kwargs):
+        calls["pid"] = pid
+        calls["filename"] = filename
+        calls.update(kwargs)
+
+    monkeypatch.setattr(pyrasite, "inject", fake_inject)
+    ipc.gdb_prefix = "cross-gdb-"
+    ipc.verbose = True
+    ipc.inject()
+
+    assert calls["pid"] == ipc.pid
+    assert calls["gdb_prefix"] == "cross-gdb-"
+    assert calls["verbose"] is True
+    assert calls["timeout"] == ipc.inject_timeout
+
+
 def test_context_manager(target):
     with pyrasite.PyrasiteIPC(target.pid) as ipc:
         assert ipc.cmd('print("mu")') == "mu\n"

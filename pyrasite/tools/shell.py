@@ -32,6 +32,8 @@ def shell():
     parser.add_argument("pid", type=int, help="PID of the process to attach to")
     parser.add_argument(
         "--timeout",
+        "--ipc-timeout",
+        dest="timeout",
         type=float,
         default=os.getenv("PYRASITE_IPC_TIMEOUT") or 5,
         help="Seconds to wait for the target to connect back",
@@ -56,6 +58,18 @@ def shell():
         default=None,
         help="Port to listen on. Defaults to an ephemeral port",
     )
+    parser.add_argument(
+        "--gdb-prefix",
+        dest="gdb_prefix",
+        default="",
+        help="GDB prefix (if specified during installation)",
+    )
+    parser.add_argument(
+        "--verbose",
+        dest="verbose",
+        action="store_true",
+        help="Print gdb's output during injection",
+    )
     args = parser.parse_args()
     pid = args.pid
 
@@ -66,6 +80,8 @@ def shell():
         bind_host=args.bind_host,
         connect_host=args.connect_host,
         port=args.port,
+        gdb_prefix=args.gdb_prefix,
+        verbose=args.verbose,
     )
     try:
         ipc.connect()

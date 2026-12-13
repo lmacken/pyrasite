@@ -6,6 +6,13 @@ Unreleased
 
 - Do not print the Yama ``ptrace_scope`` warning when running as root, since
   root is not restricted by it.
+- Tell the user how to enable ptrace when gdb is not allowed to attach, instead
+  of only printing gdb's ``Operation not permitted`` error.
+- Add ``--gdb-prefix`` and ``--verbose`` to ``pyrasite-shell``, and accept
+  ``--ipc-timeout`` as an alias for ``--timeout``.  The fork
+  ``user202729/pyrasite-ng`` added the same options for its shell.
+- Call into CPython with explicit function prototypes in the direct injection
+  method, so gdb can inject into interpreters built without debug symbols.
 
 2.3.0 (2026-11-18)
 ------------------

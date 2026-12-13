@@ -94,6 +94,43 @@ def test_build_gdb_argv_prefix():
     assert argv[0] == "/usr/local/bin/gdb"
 
 
+def test_injection_reports_ptrace_restriction(monkeypatch, tmp_path):
+    filename = _write_payload(tmp_path)
+
+    class Result:
+        returncode = 1
+        stdout = ""
+        stderr = "warning: ptrace: Operation not permitted\n"
+
+    monkeypatch.setattr(
+        pyrasite.injector.subprocess,
+        "run",
+        lambda *args, **kwargs: Result(),
+    )
+    with pytest.raises(InjectionError) as excinfo:
+        pyrasite.inject(1234, filename, method="direct", fallback=False)
+    assert "ptrace_scope" in str(excinfo.value)
+
+
+def test_verbose_output_is_labelled(monkeypatch, tmp_path, capsys):
+    filename = _write_payload(tmp_path)
+
+    class Result:
+        returncode = 0
+        stdout = "gdb-stdout\n"
+        stderr = "gdb-stderr\n"
+
+    monkeypatch.setattr(
+        pyrasite.injector.subprocess,
+        "run",
+        lambda *args, **kwargs: Result(),
+    )
+    pyrasite.inject(1234, filename, method="direct", verbose=True)
+    out = capsys.readouterr().out
+    assert "gdb stdout" in out and "gdb-stdout" in out
+    assert "gdb stderr" in out and "gdb-stderr" in out
+
+
 def test_injection_into_missing_process(gdb_available):
     with pytest.raises(InjectionError):
         pyrasite.inject(999999999, HELLOWORLD)

@@ -209,11 +209,15 @@ def build_gdb_argv(pid, filename, gdb_prefix="", method="pending", marker=None):
     )
 
     if method == "direct":
+        # Spell out the prototypes when calling into the interpreter.  Python
+        # built without debug symbols exports the functions but not their
+        # types, and gdb refuses to guess the return type in that case.
         argv.extend(
             [
-                "-eval-command=call (void*) PyGILState_Ensure()",
-                "-eval-command=call (int) PyRun_SimpleString(%s)" % code,
-                "-eval-command=call (void) PyGILState_Release($1)",
+                "-eval-command=call ((int (*)()) PyGILState_Ensure)()",
+                "-eval-command=call ((int (*)(const char *)) "
+                "PyRun_SimpleString)(%s)" % code,
+                "-eval-command=call ((void (*)(int)) PyGILState_Release)($1)",
             ]
         )
     else:  # method == 'pending'
@@ -247,6 +251,14 @@ _GDB_ERROR_MARKERS = (
     "Cannot access memory",
     "Could not attach",
     "Cannot call functions",
+)
+
+_PTRACE_HINT = (
+    "gdb was not allowed to attach to the target. If Yama is restricting "
+    "ptrace, run:\n"
+    "    echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope\n"
+    "or have the target opt in with prctl(PR_SET_PTRACER, "
+    "PR_SET_PTRACER_ANY)."
 )
 
 
@@ -428,8 +440,11 @@ def inject(
 
             out, err = p.stdout, p.stderr
             if verbose:
+                print("====== gdb stdout: ======")
                 print(out)
+                print("====== gdb stderr: ======")
                 print(err)
+                print("======")
 
             combined = out + err
             failed = p.returncode != 0
@@ -483,9 +498,14 @@ def inject(
             with contextlib.suppress(OSError):
                 os.unlink(marker)
 
-    raise InjectionError(
-        "Failed to inject %s into pid %s:\n%s" % (filename, pid, "\n".join(errors))
+    message = "Failed to inject %s into pid %s:\n%s" % (
+        filename,
+        pid,
+        "\n".join(errors),
     )
+    if any("ptrace: Operation not permitted" in error for error in errors):
+        message += "\n\n" + _PTRACE_HINT
+    raise InjectionError(message)
 
 
 if platform.system() == "Windows":
@@ -522,8 +542,11 @@ if platform.system() == "Windows":
                 text=True,
             )
         if verbose:
+            print("====== gdb stdout: ======")
             print(p.stdout)
+            print("====== gdb stderr: ======")
             print(p.stderr)
+            print("======")
         if p.returncode != 0:
             raise InjectionError(
                 "Failed to inject %s into pid %s (exit code %s):\n%s"

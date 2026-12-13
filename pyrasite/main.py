@@ -239,6 +239,8 @@ def _run(args, filename, pid):
                 timeout=args.ipc_timeout,
                 inject_timeout=inject_timeout,
                 inject_method=inject_method,
+                gdb_prefix=args.gdb_prefix,
+                verbose=args.verbose,
             )
             ipc.connect()
         except Exception as e:

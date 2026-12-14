@@ -78,6 +78,12 @@ so the target does not need read access to the payload file. This also means
 pipes and process substitution work. Standard payloads can be selected by
 name (see ``pyrasite --list-payloads``).
 
+Preview the stack-dump payload in a standalone Python process:
+
+.. image:: https://env.now/badges/run-now.svg
+   :target: https://env.now/bash+python/gh/lmacken/pyrasite?entrypoint=pyrasite/payloads/dump_stacks.py
+   :alt: Run the stack-dump payload
+
 Remote and container use
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
